@@ -1,0 +1,41 @@
+# Python
+*.pyc
+*.pyo
+*.pyd
+__pycache__/
+*.env
+
+# Configuración de entornos
+.env*
+!env.example  # Si tienes un archivo de ejemplo para variables de entorno
+
+# Archivos de configuración sensibles
+config/*.ini
+config/*.json
+
+# Archivos de configuración sensibles
+app/config/*.ini
+
+# Logs
+*.log
+logs/
+
+# Bases de datos locales
+*.sqlite3
+*.db
+
+# IDEs y editores
+.vscode/
+.idea/
+*.sublime-workspace
+*.sublime-project
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Archivos de virtualenv
+venv/
+.env/
+.development/
+*.egg-info/
