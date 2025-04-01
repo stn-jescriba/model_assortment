@@ -1,11 +1,14 @@
 from fastapi import APIRouter, HTTPException
 from app.services.model_assortment_service import get_model_assortment
 
+# from fastapi import Depends
+# from app.main import decode_token
+
 from app.schemas.model_assortment import ModelAssortment
 
 router = APIRouter()
 
-@router.get("/orden/{codigo}", response_model=ModelAssortment)
+@router.get("/orden/{codigo}", response_model=ModelAssortment, summary="Obtener orden de corte", description="Este endpoint obtiene una orden de corte por su código.")
 def read_order(codigo: str):
     model = get_model_assortment(codigo)
     if model is None:

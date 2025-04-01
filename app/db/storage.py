@@ -96,9 +96,14 @@ class Storage:
             Una lista de tuplas que contienen las filas que coinciden con la consulta.
         """
         try:
+            if self.db_type == 'sqlserver':
+                mask="?"
+            else:
+                mask="%s"
+
             query = f"SELECT * FROM {table}"
             if filters:
-                query += " WHERE " + " AND ".join([f"{k} = %s" for k in filters.keys()])
+                query += " WHERE " + " AND ".join([f"{k} = {mask}" for k in filters.keys()])
                 self.cursor.execute(query, tuple(filters.values()))
             else:
                 self.cursor.execute(query)
