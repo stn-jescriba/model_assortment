@@ -1,74 +1,53 @@
 import pyodbc
 import mysql.connector
-import configparser
-import os
 from typing import List, Tuple, Dict, Any, Optional
 
 class Storage:
     """
-    Una clase para manejar operaciones de base de datos para diferentes sistemas de gestión de bases de datos (DBMS).
-
-    Atributos:
-    ----------
-    db_type : str
-        El tipo de base de datos (por ejemplo, 'sqlserver', 'mysql').
-    config : configparser.ConfigParser
-        El analizador de configuración para leer los detalles de conexión de la base de datos.
-    conn : objeto de conexión
-        El objeto de conexión a la base de datos.
-    cursor : objeto de cursor
-        El objeto de cursor de la base de datos.
-
-    Métodos:
-    -------
-    connect():
-        Establece una conexión con la base de datos.
-    disconnect():
-        Cierra la conexión con la base de datos.
-    read(table, filters=None):
-        Lee datos de la tabla especificada con filtros opcionales.
-    delete(table, filters=None):
-        Elimina datos de la tabla especificada con filtros opcionales.
-    insert(table, data):
-        Inserta datos en la tabla especificada.
-    execute_sp(sp_name, params=None):
-        Ejecuta un procedimiento almacenado en SQL Server.
+    Clase para manejar operaciones de base de datos para diferentes DBMS (SQL Server, MySQL).
     """
 
-    def __init__(self, db_type : str, config_file : str):
+    def __init__(self, db_type: str, connection_string: Optional[str] = None):
         """
-        Inicializa la clase Storage con el tipo de base de datos y el archivo de configuración especificados.
+        Inicializa la clase Storage con el tipo de base de datos y la cadena de conexión.
 
         Parámetros:
         ----------
         db_type : str
             El tipo de base de datos (por ejemplo, 'sqlserver', 'mysql').
-        config_file : str, opcional
-            La ruta al archivo de configuración (por defecto es 'config/config.ini').
+        connection_string : str, opcional
+            La cadena de conexión a la base de datos.
         """
         self.db_type = db_type
-        self.config = configparser.ConfigParser()
-        self.config.read(os.path.join(os.path.dirname(__file__),config_file))
+        self.connection_string = connection_string
         self.conn = None
         self.cursor = None
+
+        if not self.connection_string:
+            raise ValueError("Se requiere una cadena de conexión para inicializar Storage")
 
     def connect(self) -> None:
         """
         Establece una conexión con la base de datos basada en el tipo de base de datos especificado.
         """
-        if self.db_type == 'sqlserver':
-            connection_string = self.config['sqlserver_connection']['connection_string']
-            self.conn = pyodbc.connect(connection_string)
-        elif self.db_type == 'mysql':
-            self.conn = mysql.connector.connect(
-                host=self.config['mysql']['host'],
-                database=self.config['mysql']['database'],
-                user=self.config['mysql']['user'],
-                password=self.config['mysql']['password']
-            )
-        else:
-            raise ValueError("Tipo de base de datos no soportado")
-        self.cursor = self.conn.cursor()
+        try:
+            if self.db_type == 'sqlserver':
+                self.conn = pyodbc.connect(self.connection_string)
+            elif self.db_type == 'mysql':
+                connection_params = dict(
+                    param.split("=") for param in self.connection_string.split(";") if "=" in param
+                )
+                self.conn = mysql.connector.connect(
+                    host=connection_params.get("host"),
+                    database=connection_params.get("database"),
+                    user=connection_params.get("user"),
+                    password=connection_params.get("password")
+                )
+            else:
+                raise ValueError("Tipo de base de datos no soportado")
+            self.cursor = self.conn.cursor()
+        except Exception as e:
+            raise Exception(f"Error al conectar con la base de datos: {str(e)}")
 
     def disconnect(self) -> None:
         """
@@ -154,31 +133,7 @@ class Storage:
         except Exception as e:
             raise Exception(f"Error al insertar datos en la tabla {table}: {str(e)}")
 
-    def execute_sp(self, sp_name : str , params : Optional[Dict[str, Any]] = None) -> None:
-        """
-        Ejecuta un procedimiento almacenado en SQL Server.
-
-        Parámetros:
-        ----------
-        sp_name : str
-            El nombre del procedimiento almacenado a ejecutar.
-        params : dict, opcional
-            Un diccionario de pares parámetro-valor para pasar al procedimiento almacenado (por defecto es None).
-        """
-        try:
-            if self.db_type == 'sqlserver':
-                query = f"EXEC {sp_name}"
-                if params:
-                    query += " " + ", ".join([f"@{k} = ?" for k in params.keys()])
-                    return self.cursor.execute(query, tuple(params.values())).fetchall()
-                else:
-                    return self.cursor.execute(query).fetchall()
-            else:
-                raise ValueError("Los procedimientos almacenados solo son soportados para SQL Server")
-        except Exception as e:
-            raise Exception(f"Error al ejecutar el procedimiento almacenado {sp_name}: {str(e)}")
-
-    def execute_sp2(self, sp_name: str, params: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+    def execute_sp(self, sp_name: str, params: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
         """
         Ejecuta un procedimiento almacenado en SQL Server y devuelve los resultados como una lista de diccionarios.
 
@@ -204,10 +159,7 @@ class Storage:
                     self.cursor.execute(query)
                 
                 columns = [column[0] for column in self.cursor.description]
-                results = [dict(zip(columns, row)) for row in self.cursor.fetchall()]
-                if not results:
-                    return [{}]
-                return results
+                return [dict(zip(columns, row)) for row in self.cursor.fetchall()]
             else:
                 raise ValueError("Los procedimientos almacenados solo son soportados para SQL Server")
         except Exception as e:

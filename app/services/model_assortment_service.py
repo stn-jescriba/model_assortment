@@ -1,13 +1,21 @@
 from fastapi import HTTPException
 from app.db.storage import Storage
-
 from app.schemas.model_assortment import ModelAssortment
+from dotenv import load_dotenv
+import os
+
+load_dotenv()
+
+SQLSERVER_CONNECTION_STRING = os.getenv('SQLSERVER_CONNECTION_STRING')
+
+if not SQLSERVER_CONNECTION_STRING:
+    raise ValueError("SQLSERVER_CONNECTION_STRING variable de entorno no asigada")
 
 def get_model_assortment(codigo: str)->ModelAssortment:
     try:    
-        db = Storage('sqlserver',config_file='../config/devconfig.ini')
+        db = Storage('sqlserver',SQLSERVER_CONNECTION_STRING)
         db.connect()
-        rs= db.execute_sp2('co_muestra_datos_assortment_tendido',{'co_codordpro':f'{codigo}','Num_Tendido':'001','opcion':'1'})
+        rs= db.execute_sp('co_muestra_datos_assortment_tendido',{'co_codordpro':f'{codigo}','Num_Tendido':'001','opcion':'1'})
         db.disconnect()
 
         if len(rs[0])==0:
