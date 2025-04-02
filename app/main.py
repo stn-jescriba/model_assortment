@@ -2,6 +2,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.model_assortment import router as router_assortment
 
+from app.services.users_service import get_user
+
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from typing import Annotated
 from fastapi import Depends
@@ -9,7 +11,7 @@ from jose import jwt
 from jose.exceptions import JWTError, ExpiredSignatureError
 from fastapi import HTTPException
 
-from app.db.storage import Storage
+
 from passlib.context import CryptContext
 from datetime import datetime, timedelta
 from os import getenv
@@ -62,21 +64,7 @@ app.add_middleware(
 @app.get("/", tags=["Home"])
 def read_root():
     return {"Hello": "World"}
-
-
-def get_user(username:str)->dict:    
-    db = Storage('sqlserver',config_file='../config/devconfig.ini')
-    db.connect()
-    rs= db.read("users_apis",{'email':username})
-    db.disconnect()
-
-    if rs:
-        return {
-          "email": rs[0]['email'],
-          "hashed_password": rs[0]['hashed_password']            
-        }
-    return None
-
+    
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 
 def encode_token(payload:dict)->str:
@@ -104,10 +92,10 @@ def login(form_data:Annotated[OAuth2PasswordRequestForm, Depends()]):
     user = get_user(form_data.username)
     if not user or not verify_password(form_data.password, user["hashed_password"]):
         raise HTTPException(
-            status_code=400,
+            status_code=401,
             detail="Credenciales incorrectas",
         )
-    token = encode_token({"username": user["email"]})
+    token = encode_token({"email": user["email"]})
     return {"access_token": token, "token_type": "bearer"}
 
 
