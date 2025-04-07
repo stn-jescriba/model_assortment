@@ -2,7 +2,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.model_assortment import router as router_assortment
 from app.api.v1.token import router as router_token
+from dotenv import load_dotenv
 
+load_dotenv()
 
 app = FastAPI()
 app.title = "API de Orden de corte"
